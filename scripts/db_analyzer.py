@@ -204,16 +204,20 @@ RECON_CMDS = {
     'df', 'w', 'who', 'last', 'ps', 'top', 'getconf', 'dmidecode', 'arch', 'lsb_release', 'netstat',
 }
 DOWNLOAD_CMDS = {'wget', 'curl', 'tftp', 'ftpget', 'scp', 'sftp', 'lwp-download', 'fetch'}
-PERSISTENCE_CMDS = {'passwd', 'chpasswd', 'useradd', 'adduser', 'crontab'}
+PERSISTENCE_CMDS = {'passwd', 'chpasswd', 'useradd', 'adduser'}
+# `crontab -l` only LISTS cron jobs (recon). Any other crontab call (`crontab -`, `crontab file`) installs one.
+# Fixed in Sprint 5: before, every `crontab` counted as persistence (docs/attacker_profiles.md, section 6).
+# `ls /var/log` only reads. Logs count as cleanup only when they are deleted, emptied or overwritten.
+_LOG_WIPE_RE = re.compile(r'\b(?:rm|shred|truncate|unlink)\b[^;&|]*/var/log|>\s*/var/log')
 
 INTENT_SUBSTRINGS = {
     'recon': ('/proc/cpuinfo', '/proc/meminfo', '/proc/version', '/etc/os-release', '/etc/issue'),
     'download': ('/dev/tcp/', 'busybox wget', 'busybox tftp'),
     'execute': ('chmod +x', 'chmod 777', 'chmod 755', '| sh', '|sh', '| bash', '|bash', 'sh -c', 'bash -c'),
-    'persistence': ('authorized_keys', 'crontab', '/etc/rc.local', 'systemctl enable', '/etc/init.d/',
+    'persistence': ('authorized_keys', '/etc/rc.local', 'systemctl enable', '/etc/init.d/',
                     '.bashrc', 'chpasswd', 'useradd', 'adduser'),
     'cleanup_evasion': ('history -c', 'unset histfile', 'chattr', 'iptables', 'pkill', 'killall',
-                        'kill -9', 'ufw disable', '/var/log', 'rm -rf'),
+                        'kill -9', 'ufw disable', 'rm -rf'),
     'cryptomining': ('xmrig', 'minerd', 'cpuminer', 'stratum+tcp', 'monero', 'c3pool', 'nicehash',
                      'kdevtmpfsi', 'kinsing', 'xmr'),
 }
@@ -238,11 +242,15 @@ def command_intents(cmd):
             tags.add('download')
         if first in PERSISTENCE_CMDS:
             tags.add('persistence')
+        if first == 'crontab':
+            tags.add('recon' if '-l' in tokens[1:] else 'persistence')
         if tokens[0].startswith('./') or (first in ('sh', 'bash') and len(tokens) > 1 and not tokens[1].startswith('-')):
             tags.add('execute')
     for intent, needles in INTENT_SUBSTRINGS.items():
         if any(n in low for n in needles):
             tags.add(intent)
+    if _LOG_WIPE_RE.search(low):
+        tags.add('cleanup_evasion')
     # Mirai-style check whether a real busybox exists ("/bin/busybox ECCHI")
     if _BUSYBOX_PROBE_RE.search(cmd):
         tags.add('iot_botnet_probe')
@@ -283,7 +291,8 @@ def _stumble(c1, c2, delta_sec):
     if len(c1) > 1 and len(c2) > 1 and c1 != c2:
         cmd1_base = c1.split()[0]
         cmd2_base = c2.split()[0]
-        if cmd2_base in COMMON_CMDS and cmd1_base not in COMMON_CMDS and _lev(cmd1_base, cmd2_base) <= 2:
+        # one letter difference only: with two, `ssh` -> `ps` or `df` -> `ls` counted as a typo (fixed in Sprint 5)
+        if cmd2_base in COMMON_CMDS and cmd1_base not in COMMON_CMDS and _lev(cmd1_base, cmd2_base) == 1:
             return f"'{c1}' -> '{c2}' {d}"
     return None
 

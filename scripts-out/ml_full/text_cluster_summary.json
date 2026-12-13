@@ -1,0 +1,456 @@
+{
+ "sessions": 259946,
+ "train_sessions": 181962,
+ "test_sessions": 77984,
+ "period": [
+  "2026-01-07",
+  "2026-03-31"
+ ],
+ "cut_day": "2026-02-17",
+ "ips": 9252,
+ "behavior_families": 652,
+ "word_families": 728,
+ "train_word_families": 466,
+ "vocabulary": 636,
+ "best_k": 7,
+ "kmeans": {
+  "7": {
+   "silhouette": 0.46,
+   "ari_families": 0.906,
+   "ari_sessions": 0.672,
+   "homogeneity": 0.831,
+   "completeness": 0.802,
+   "clusters_over_90pct_family_purity": 6
+  },
+  "6": {
+   "silhouette": 0.37,
+   "ari_families": 0.847,
+   "ari_sessions": 0.493,
+   "homogeneity": 0.808,
+   "completeness": 0.754,
+   "clusters_over_90pct_family_purity": 5
+  }
+ },
+ "k_selection": [
+  {
+   "k": 2,
+   "silhouette": 0.3456,
+   "ari_families": 0.5808
+  },
+  {
+   "k": 3,
+   "silhouette": 0.4213,
+   "ari_families": 0.8452
+  },
+  {
+   "k": 4,
+   "silhouette": 0.4497,
+   "ari_families": 0.8969
+  },
+  {
+   "k": 5,
+   "silhouette": 0.4556,
+   "ari_families": 0.9004
+  },
+  {
+   "k": 6,
+   "silhouette": 0.3705,
+   "ari_families": 0.8467
+  },
+  {
+   "k": 7,
+   "silhouette": 0.4597,
+   "ari_families": 0.9062
+  },
+  {
+   "k": 8,
+   "silhouette": 0.3455,
+   "ari_families": 0.8638
+  },
+  {
+   "k": 9,
+   "silhouette": 0.3773,
+   "ari_families": 0.8719
+  },
+  {
+   "k": 10,
+   "silhouette": 0.3699,
+   "ari_families": 0.8484
+  },
+  {
+   "k": 11,
+   "silhouette": 0.3701,
+   "ari_families": 0.852
+  },
+  {
+   "k": 12,
+   "silhouette": 0.3322,
+   "ari_families": 0.8138
+  },
+  {
+   "k": 13,
+   "silhouette": 0.3483,
+   "ari_families": 0.8219
+  },
+  {
+   "k": 14,
+   "silhouette": 0.39,
+   "ari_families": 0.8598
+  },
+  {
+   "k": 15,
+   "silhouette": 0.3841,
+   "ari_families": 0.8582
+  },
+  {
+   "k": 16,
+   "silhouette": 0.3882,
+   "ari_families": 0.8367
+  },
+  {
+   "k": 17,
+   "silhouette": 0.3569,
+   "ari_families": 0.8213
+  },
+  {
+   "k": 18,
+   "silhouette": 0.3956,
+   "ari_families": 0.8323
+  },
+  {
+   "k": 19,
+   "silhouette": 0.1711,
+   "ari_families": 0.8493
+  },
+  {
+   "k": 20,
+   "silhouette": 0.3985,
+   "ari_families": 0.8558
+  },
+  {
+   "k": 21,
+   "silhouette": 0.3768,
+   "ari_families": 0.8195
+  },
+  {
+   "k": 22,
+   "silhouette": 0.3928,
+   "ari_families": 0.8308
+  },
+  {
+   "k": 23,
+   "silhouette": 0.3805,
+   "ari_families": 0.806
+  },
+  {
+   "k": 24,
+   "silhouette": 0.1378,
+   "ari_families": 0.8219
+  },
+  {
+   "k": 25,
+   "silhouette": 0.3582,
+   "ari_families": 0.8137
+  },
+  {
+   "k": 26,
+   "silhouette": 0.4105,
+   "ari_families": 0.8304
+  },
+  {
+   "k": 27,
+   "silhouette": 0.1559,
+   "ari_families": 0.7992
+  },
+  {
+   "k": 28,
+   "silhouette": 0.4099,
+   "ari_families": 0.8288
+  },
+  {
+   "k": 29,
+   "silhouette": 0.371,
+   "ari_families": 0.8096
+  },
+  {
+   "k": 30,
+   "silhouette": 0.1475,
+   "ari_families": 0.7905
+  }
+ ],
+ "dbscan": [
+  {
+   "eps": 0.2,
+   "clusters": 6,
+   "noise_families": 330,
+   "noise_sessions": 129895,
+   "ari": 0.888
+  },
+  {
+   "eps": 0.3,
+   "clusters": 8,
+   "noise_families": 298,
+   "noise_sessions": 128819,
+   "ari": 0.89
+  },
+  {
+   "eps": 0.4,
+   "clusters": 10,
+   "noise_families": 286,
+   "noise_sessions": 127202,
+   "ari": 0.887
+  },
+  {
+   "eps": 0.5,
+   "clusters": 10,
+   "noise_families": 64,
+   "noise_sessions": 124677,
+   "ari": 0.952
+  }
+ ],
+ "categories": {
+  "Targeted device and data search": 266,
+  "Full takeover chain": 6269,
+  "SSH key backdoor": 61008,
+  "Malware download or execution": 851,
+  "Login check (echo probe)": 111660,
+  "System reconnaissance": 79594,
+  "Other / not covered": 298
+ },
+ "novelty": {
+  "known behavior": {
+   "sessions": 77438,
+   "families": 69,
+   "ips": 4844
+  },
+  "new mix of known words": {
+   "sessions": 51,
+   "families": 44,
+   "ips": 20
+  },
+  "variant of known behavior": {
+   "sessions": 334,
+   "families": 170,
+   "ips": 21
+  },
+  "really new": {
+   "sessions": 161,
+   "families": 48,
+   "ips": 10
+  }
+ },
+ "really_new_examples": [
+  {
+   "sessions": 69,
+   "ips": 2,
+   "first_seen": "2026-03-08",
+   "category": "System reconnaissance",
+   "similarity": 0.44,
+   "example": "hostname ; echo <STR> ; uname -a ; echo <STR> ; whoami ; echo <STR> ; pwd ; echo <STR> ; ls -la / ; echo <STR> ; ps aux | head -<N> ; echo <STR> ; netstat -tulpn | head -<N> ; echo <STR> ; history | tail -<N> ; echo <STR> ; ssh -V <N>>&<N> ; echo <STR> ; uptime ; echo <STR> ; mount | head -<N> ; ech"
+  },
+  {
+   "sessions": 42,
+   "ips": 4,
+   "first_seen": "2026-02-25",
+   "category": "Malware download or execution",
+   "similarity": 0.46,
+   "example": "cd /tmp ; echo uname -a > monaco ; <CHMOD_X> monaco ; ./monaco ; ./monaco"
+  },
+  {
+   "sessions": 4,
+   "ips": 2,
+   "first_seen": "2026-03-03",
+   "category": "System reconnaissance",
+   "similarity": 0.32,
+   "example": "uname -a ; cat /proc/cpuinfo ; free -m ; dmidecode|grep Vendor|head -n <N> ; dmidecode ; ps -x ; dmesg | grep irtual ; lspci | grep irti"
+  },
+  {
+   "sessions": 2,
+   "ips": 1,
+   "first_seen": "2026-02-22",
+   "category": "Malware download or execution",
+   "similarity": 0.47,
+   "example": "cd /tmp ; <DL> <URL> <CHMOD_X> x86 ; ./x86 x86.itsmy ; rm -rf *"
+  },
+  {
+   "sessions": 1,
+   "ips": 1,
+   "first_seen": "2026-03-01",
+   "category": "System reconnaissance",
+   "similarity": 0.43,
+   "example": "last -n <N> <N>>/dev/null | head -<N> ; ssh -V ; history | tail -<N> ; ls /var/log <N>>/dev/null | wc -l ; pwd ; ls -la / ; cat /etc/os-release <N>>/dev/null | head -<N> ; env | head -<N>"
+  },
+  {
+   "sessions": 1,
+   "ips": 1,
+   "first_seen": "2026-03-01",
+   "category": "System reconnaissance",
+   "similarity": 0.47,
+   "example": "cat /etc/os-release <N>>/dev/null | head -<N> ; grep MemTotal /proc/meminfo <N>>/dev/null ; crontab -l <N>>/dev/null | head -<N> ; ssh -V ; env | head -<N> ; uptime ; history | tail -<N> ; mount | head -<N>"
+  },
+  {
+   "sessions": 1,
+   "ips": 1,
+   "first_seen": "2026-03-02",
+   "category": "System reconnaissance",
+   "similarity": 0.45,
+   "example": "cat /etc/os-release <N>>/dev/null | head -<N> ; hostname ; uname -a ; whoami ; cat /etc/issue <N>>/dev/null ; uptime ; cat /proc/version <N>>/dev/null ; last -n <N> <N>>/dev/null | head -<N>"
+  },
+  {
+   "sessions": 1,
+   "ips": 1,
+   "first_seen": "2026-03-02",
+   "category": "System reconnaissance",
+   "similarity": 0.48,
+   "example": "ls /var/log <N>>/dev/null | wc -l ; ls /dev | wc -l ; ls /opt <N>>/dev/null ; mount | head -<N> ; df -h / <N>>/dev/null | tail -<N> ; last -n <N> <N>>/dev/null | head -<N> ; cat /proc/version <N>>/dev/null ; crontab -l <N>>/dev/null | head -<N>"
+  },
+  {
+   "sessions": 1,
+   "ips": 1,
+   "first_seen": "2026-03-02",
+   "category": "System reconnaissance",
+   "similarity": 0.5,
+   "example": "cat /proc/version <N>>/dev/null ; ls /opt <N>>/dev/null ; cat /etc/os-release <N>>/dev/null | head -<N> ; ssh -V ; history | tail -<N> ; grep MemTotal /proc/meminfo <N>>/dev/null ; cat /etc/issue <N>>/dev/null ; mount | head -<N>"
+  },
+  {
+   "sessions": 1,
+   "ips": 1,
+   "first_seen": "2026-03-02",
+   "category": "System reconnaissance",
+   "similarity": 0.48,
+   "example": "history | tail -<N> ; df -h / <N>>/dev/null | tail -<N> ; cat /etc/os-release <N>>/dev/null | head -<N> ; pwd ; ssh -V ; ls /opt <N>>/dev/null ; crontab -l <N>>/dev/null | head -<N> ; ps aux | head -<N>"
+  }
+ ],
+ "weekly": [
+  {
+   "week": "2026-01-05",
+   "new_families": 89,
+   "their_sessions": 254405,
+   "all_sessions": 26657
+  },
+  {
+   "week": "2026-01-12",
+   "new_families": 232,
+   "their_sessions": 843,
+   "all_sessions": 60357
+  },
+  {
+   "week": "2026-01-19",
+   "new_families": 47,
+   "their_sessions": 2703,
+   "all_sessions": 16604
+  },
+  {
+   "week": "2026-01-26",
+   "new_families": 31,
+   "their_sessions": 53,
+   "all_sessions": 12829
+  },
+  {
+   "week": "2026-02-02",
+   "new_families": 25,
+   "their_sessions": 295,
+   "all_sessions": 16872
+  },
+  {
+   "week": "2026-02-09",
+   "new_families": 35,
+   "their_sessions": 93,
+   "all_sessions": 39262
+  },
+  {
+   "week": "2026-02-16",
+   "new_families": 32,
+   "their_sessions": 1045,
+   "all_sessions": 57686
+  },
+  {
+   "week": "2026-02-23",
+   "new_families": 96,
+   "their_sessions": 149,
+   "all_sessions": 11472
+  },
+  {
+   "week": "2026-03-02",
+   "new_families": 130,
+   "their_sessions": 235,
+   "all_sessions": 6041
+  },
+  {
+   "week": "2026-03-09",
+   "new_families": 6,
+   "their_sessions": 94,
+   "all_sessions": 6362
+  },
+  {
+   "week": "2026-03-16",
+   "new_families": 3,
+   "their_sessions": 25,
+   "all_sessions": 4381
+  },
+  {
+   "week": "2026-03-23",
+   "new_families": 1,
+   "their_sessions": 5,
+   "all_sessions": 1107
+  },
+  {
+   "week": "2026-03-30",
+   "new_families": 1,
+   "their_sessions": 1,
+   "all_sessions": 316
+  }
+ ],
+ "weekly_test": [
+  {
+   "week": "2026-02-16",
+   "known behavior": 48270,
+   "new mix of known words": 17,
+   "variant of known behavior": 15,
+   "really new": 3
+  },
+  {
+   "week": "2026-02-23",
+   "known behavior": 11321,
+   "new mix of known words": 14,
+   "variant of known behavior": 77,
+   "really new": 60
+  },
+  {
+   "week": "2026-03-02",
+   "known behavior": 5881,
+   "new mix of known words": 17,
+   "variant of known behavior": 106,
+   "really new": 37
+  },
+  {
+   "week": "2026-03-09",
+   "known behavior": 6250,
+   "new mix of known words": 2,
+   "variant of known behavior": 81,
+   "really new": 29
+  },
+  {
+   "week": "2026-03-16",
+   "known behavior": 4336,
+   "new mix of known words": 0,
+   "variant of known behavior": 45,
+   "really new": 0
+  },
+  {
+   "week": "2026-03-23",
+   "known behavior": 1065,
+   "new mix of known words": 1,
+   "variant of known behavior": 9,
+   "really new": 32
+  },
+  {
+   "week": "2026-03-30",
+   "known behavior": 315,
+   "new mix of known words": 0,
+   "variant of known behavior": 1,
+   "really new": 0
+  }
+ ],
+ "test_category_other": 35
+}

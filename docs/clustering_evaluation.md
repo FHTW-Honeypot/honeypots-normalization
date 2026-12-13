@@ -1,6 +1,6 @@
 # Clustering Prototype: What the Clusters Mean and What They Do Not Show
 
-InnoLab 3, Sprint 3. This document interprets the first clustering run (`scripts/ml_cluster.py`, output in `scripts-out/ml/cluster_report.md`) and compares it with the rule-based behavior categories from [attacker_profiles.md](attacker_profiles.md).
+InnoLab 3. Sections 1 to 7 interpret the first clustering run from Sprint 3 (`scripts/ml_cluster.py`, output in `scripts-out/ml/cluster_report.md`) and compare it with the rule-based behavior categories from [attacker_profiles.md](attacker_profiles.md). Section 8 is the Sprint 4 experiment (text-only clustering, sample and full data). Section 9 answers the Sprint 5 question: how much new behavior appears over time?
 
 All numbers come from `scripts-out/ml/` and can be reproduced without the database:
 
@@ -15,6 +15,7 @@ python scripts/ml_profiles.py     # reads the two CSV files, writes scripts-out/
 3. The reported agreement of 0.94 between clusters and rules is too optimistic. It is decided by three bot scripts. When every behavior family counts once, the agreement is 0.20 with the old intent profiles and 0.40 with the new categories.
 4. The cluster quality score is weak (silhouette 0.13, negative for most values of k). With only 71 distinct behaviors in the training part there is very little to cluster.
 5. One place where a similarity measure should help: a recon bot that picks 8 commands from a pool of about 22 in every session. Template matching sees 207 different "families" from one IP. Testing this is the experiment for Sprint 4.
+6. **Update Sprint 4 and 5 (sections 8 and 9).** Clustering on the command words only, without rule tags, finds the rule categories again on the full data (agreement 0.91 on families). The value is lower for rare behavior (0.64 without one-session families). In the test period 99.3% of the sessions are known behavior. Really new behavior is 161 sessions from 10 IPs.
 
 ## 2. What was done
 
@@ -88,13 +89,15 @@ This matches the supervisor's expectation from the meeting on 2026-10-23: the da
 
 ## 6. Known weaknesses of the prototype
 
-1. The sample is 6 weeks. The full command data set (259,946 sessions, 767 families, 2026-01-07 to 2026-03-31) has not been clustered yet.
-2. Rule tags and SSH client are part of the features (see section 4).
+1. The sample is 6 weeks. The full command data set (259,946 sessions, 2026-01-07 to 2026-03-31) has not been clustered yet. **Done in Sprint 4 (section 8).** The full export has 652 behavior families.
+2. Rule tags and SSH client are part of the features (see section 4). **Removed in the text-only run (section 8).**
 3. The family key needs an exact match of the masked commands. The recon bot from one IP that recombines its commands in every session creates 207 families.
-4. The k search stops at 12 and the silhouette is computed without the session weights.
-5. Two errors in the intent tags of `db_analyzer.py` affect the comparison: `crontab -l` (listing cron jobs) counts as persistence, and `ls /var/log` counts as cleanup. `ml_profiles.py` works around the first one.
+4. The k search stops at 12 and the silhouette is computed without the session weights. The text-only run searches k from 2 to 30.
+5. Two errors in the intent tags of `db_analyzer.py` affect the comparison: `crontab -l` (listing cron jobs) counts as persistence, and `ls /var/log` counts as cleanup. `ml_profiles.py` works around the first one. **Fixed in Sprint 5** together with a typo rule that was too loose. `python scripts/test_rules.py` checks the three fixes.
 
 ## 7. Next experiment (Sprint 4)
+
+Done, see section 8. The plan was:
 
 One focused change instead of many: **cluster on the command words only (bag of words), without rule tags or client.**
 
@@ -109,3 +112,91 @@ Possible outcomes, both are usable results:
 - They do not match: clustering groups by tool or script, not by intent, and is a second view next to the rules.
 
 *Clusters are groups of similar behavior. They are not proof that the same actor is behind them.*
+
+## 8. Sprint 4: clustering on the command words only
+
+Re-create: `python scripts/ml_text_cluster.py --features scripts-out/ml_full/session_features.csv --out scripts-out/ml_full` (CSV only, about 1 minute). Report: `scripts-out/ml_full/text_cluster_report.md`. The same script on the Sprint 3 sample writes `scripts-out/ml_text/`.
+
+What changed compared with Sprint 3:
+
+- **Input:** only the command words (TF-IDF). No rule tags, no SSH client, no timing. The clusters cannot copy the rules.
+- **Unit:** a word family = all sessions with the same set of command words, order ignored. A bot that only reorders its commands stays one family.
+- **Data:** the whole command data set, not the 6-week sample. Same 70/30 time split.
+- **Search:** k from 2 to 30, cosine distance for silhouette and DBSCAN.
+
+| | Sprint 3 prototype (sample) | Text-only, sample | Text-only, full data |
+|:---|---:|---:|---:|
+| Sessions | 77,984 | 77,984 | 259,946 |
+| Families in training | 71 | 70 | 466 |
+| Best k (by silhouette) | 12 (edge of search) | 19 | 7 |
+| Silhouette | 0.13 | 0.29 | 0.46 |
+| ARI vs. categories, families counted once | 0.40 | 0.23 | **0.91** |
+| ARI vs. categories, sessions | 0.96 | 0.95 | 0.67 |
+
+On the full data the text-only clusters find the rule categories again: 6 of 7 clusters have at least 90% family purity, homogeneity is 0.83 and completeness 0.80. The method did not know the rules, so this confirms the categories for the large scripts.
+
+**Caveat: the 0.91 is inflated by one script.** 330 of the 466 training families have a single session. Cluster 0 holds 211 of them. They are all one script (`useradd` with an `openssl passwd` password that is new in every session), so every run creates a new family. When families with one session are left out, the agreement drops:
+
+| Families used | Families | ARI vs. categories |
+|:---|---:|---:|
+| All training families | 466 | 0.91 |
+| Families with at least 2 sessions | 136 | 0.64 |
+| Families with at least 5 sessions | 90 | 0.44 |
+
+So the clusters agree with the rules on the large, repeated scripts and less on rare behavior. On the 6-week sample the family score is only 0.23, because there are just 70 training families and the best k (19) splits them into small groups.
+
+The 7 clusters on the full data:
+
+| Cluster | Families | Sessions | Content | Main category |
+|---:|---:|---:|:---|:---|
+| 0 | 211 | 211 | `useradd` script with a random password per session | SSH key backdoor |
+| 1 | 118 | 51,102 | Key injection script (`chattr`, `.ssh`, `authorized_keys`) and its takeover variants | SSH key backdoor by sessions, full takeover chain by families (115 of 118) |
+| 2 | 29 | 36,304 | Scripted system fingerprint (`nproc`, `/proc/cpuinfo`, `export PATH`) | System reconnaissance |
+| 3 | 3 | 313 | `ssh -V` and `hostname` probes | System reconnaissance |
+| 4 | 19 | 66 | Download, `chmod +x`, execute | Malware download or execution |
+| 5 | 61 | 93,941 | Short commands (`echo`, `ls`, `uname`, `whoami`) | Catch-all: 6 categories, 48% family purity |
+| 6 | 25 | 25 | Payload sent through `/dev/tcp` (UPX packed ELF) | Malware download or execution |
+
+Cluster 5 is the weak spot: the `echo` login check and short recon commands share the same few words, so the word bag cannot separate them. The rules separate them by the exact command.
+
+DBSCAN (eps 0.5) gives 10 clusters with ARI 0.95 on the clustered families, but it leaves 64 families with 124,677 sessions as noise. It is useful as an outlier list, not as the main grouping.
+
+For comparison, the Sprint 3 feature set (with rule tags) on the full data reaches silhouette 0.67 at k = 12 and ARI 0.85 on families (`scripts-out/ml_full/cluster_report.md`). This is not a fair comparison, because the rule tags are part of the input.
+
+## 9. Sprint 5: how much new behavior appears over time?
+
+Question: if we learn the known behavior from the first 70% of the sessions, how much of the test period (2026-02-17 to 2026-03-31, 77,984 sessions) is new? Every test family is put into one of four classes:
+
+| Class | Rule | Test sessions | Share | Families | IPs |
+|:---|:---|---:|---:|---:|---:|
+| Known behavior | same set of command words seen in training | 77,438 | 99.30% | 69 | 4,844 |
+| New mix of known words | new set, but every word known | 51 | 0.07% | 44 | 20 |
+| Variant of known behavior | new words, cosine similarity to the closest known family >= 0.5 | 334 | 0.43% | 170 | 21 |
+| Really new | new words, similarity < 0.5 | 161 | 0.21% | 48 | 10 |
+
+The threshold 0.5 is our choice, not a standard value. It is documented in [methods.md](methods.md).
+
+What is really new:
+
+| Sessions | IPs | First seen | Behavior |
+|---:|---:|:---|:---|
+| 69 | 2 | 2026-03-08 | Structured recon with `echo` separators between the outputs (`hostname`, `uname -a`, `whoami`, `ps aux`, `netstat`) |
+| 42 | 4 | 2026-02-25 | Execution test: write `uname -a` into a file `monaco`, make it executable and run it |
+| 4 | 2 | 2026-03-03 | Virtual machine check (`dmidecode`, `dmesg \| grep irtual`, `lspci`). This looks for signs of a sandbox or honeypot. |
+| 2 | 1 | 2026-02-22 | Download an `x86` binary, run it, then delete everything in `/tmp` |
+| 1 each | 1 | 2026-03-01 and 02 | The recon bot from section 1 with a new command from its pool |
+
+New behavior is concentrated in two categories: system reconnaissance (299 of the 546 test sessions that are not known behavior) and malware download or execution (210). The login check and the SSH key backdoor show almost nothing new.
+
+New word families per week:
+
+| Week (Monday) | 01-05 | 01-12 | 01-19 | 01-26 | 02-02 | 02-09 | 02-16 | 02-23 | 03-02 | 03-09 | 03-16 | 03-23 | 03-30 |
+|:---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| New families | 89 | 232 | 47 | 31 | 25 | 35 | 32 | 96 | 130 | 6 | 3 | 1 | 1 |
+| All command sessions | 26,657 | 60,357 | 16,604 | 12,829 | 16,872 | 39,262 | 57,686 | 11,472 | 6,041 | 6,362 | 4,381 | 1,107 | 316 |
+
+- The first weeks always look new, because nothing is known yet.
+- The peak in the weeks of 02-23 and 03-02 is 226 new families with only 384 sessions together. 213 of them are system reconnaissance, and 208 of these come from one source IP: the recon bot that picks other commands from its pool. These are many small variants, not new campaigns.
+- After mid-March almost nothing new appears, but the number of command sessions also falls to a few hundred per week. The end of the command data is explained in [attacker_profiles.md](attacker_profiles.md), section 6.
+
+Answer to the Sprint 5 question: **the attack behavior on our honeypots is very stable.** 99.3% of the test sessions repeat known behavior. Really new behavior is rare (161 sessions, 10 IPs), and the clearest example is a bot that checks whether it is inside a virtual machine.

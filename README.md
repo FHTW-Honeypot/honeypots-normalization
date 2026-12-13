@@ -34,12 +34,18 @@ honeypots-normalization/
 │   ├── ml_features.py             #   Exports one row per Cowrie command session (reads the database)
 │   ├── ml_cluster.py              #   K-Means and DBSCAN on the exported sessions, time-based split
 │   ├── ml_profiles.py             #   Rule-based behavior categories, compared with the clusters (CSV only)
+│   ├── ml_text_cluster.py         #   Clustering on command words only, novelty of test sessions (CSV only)
+│   ├── ml_payloads.py             #   Download servers, payload hashes and login credentials (CSV only)
+│   ├── session_outcomes.py        #   All Cowrie sessions per class, month and sensor (reads the database)
+│   ├── test_rules.py              #   Checks the fixed intent-tag and typo rules of db_analyzer.py
 │   └── nginx/                     #   Nginx-only analysis and report generator
 │
 ├── scripts-out/                   # Script output files
 │   ├── analyzer_results.json      # Cross-sensor analysis results (JSON)
 │   ├── nginx_analyzer_results.json
-│   └── ml/                        # Session features, clusters, reports and plots
+│   ├── ml/                        # Sprint 3 sample: session features, clusters, reports and plots
+│   ├── ml_text/                   # Text-only clustering on the Sprint 3 sample
+│   └── ml_full/                   # All command sessions (large CSV files are not in git, re-create them)
 │
 ├── docs/                          # Project documentation
 │   ├── project_documentation.md   # Full schema, parser details, workflow
@@ -47,7 +53,11 @@ honeypots-normalization/
 │   ├── nginx_analysis.md          # Nginx honeypot analysis (data until June 2026)
 │   ├── attacker_profiles.md       # Behavior categories, bot or human criterion, activity type per IP
 │   ├── feature_catalog.md         # Command, payload and credential features
-│   └── clustering_evaluation.md   # What the clusters mean and how good they are
+│   ├── clustering_evaluation.md   # What the clusters mean and how good they are
+│   ├── methods.md                 # The ML methods and metrics, each with a source
+│   ├── payloads_and_credentials.md# Loaders, download servers and passwords
+│   ├── greynoise_check.md         # Outside check of top IPs with GreyNoise
+│   └── final_report_draft.md      # Draft of the InnoLab 3 final report
 │
 └── honeypot_normalized.db         # Unified SQLite database (about 47 GB, NOT in repo)
 ```
@@ -112,6 +122,17 @@ python scripts/ml_cluster.py      # K-Means and DBSCAN, writes cluster_report.md
 python scripts/ml_profiles.py     # behavior categories, writes profile_report.md (no database needed)
 ```
 
+Full data set (all command sessions, Sprint 4 and 5). Pass the paths explicitly:
+```bash
+python scripts/ml_features.py --share 1.0 --out scripts-out/ml_full/session_features.csv   # about 10 minutes
+python scripts/session_outcomes.py --out scripts-out/ml_full      # about 5 minutes
+python scripts/ml_cluster.py --features scripts-out/ml_full/session_features.csv --out-dir scripts-out/ml_full
+python scripts/ml_profiles.py --dir scripts-out/ml_full
+python scripts/ml_text_cluster.py --features scripts-out/ml_full/session_features.csv --out scripts-out/ml_full
+python scripts/ml_payloads.py --dir scripts-out/ml_full
+python scripts/test_rules.py      # checks the rule fixes in db_analyzer.py
+```
+
 ---
 
 ## Dataset Summary (Jan – October 2026)
@@ -132,4 +153,8 @@ python scripts/ml_profiles.py     # behavior categories, writes profile_report.m
 - [`docs/analysis_normalized_data.md`](docs/analysis_normalized_data.md) — Gathered Data.
 - [`docs/attacker_profiles.md`](docs/attacker_profiles.md): behavior categories with definitions, rules and numbers.
 - [`docs/feature_catalog.md`](docs/feature_catalog.md): which features describe a session and which are missing.
-- [`docs/clustering_evaluation.md`](docs/clustering_evaluation.md): interpretation of the first clustering run.
+- [`docs/clustering_evaluation.md`](docs/clustering_evaluation.md): interpretation of the clustering runs (Sprint 3 to 5).
+- [`docs/methods.md`](docs/methods.md): the ML methods and metrics, each with a source.
+- [`docs/payloads_and_credentials.md`](docs/payloads_and_credentials.md): loaders, download servers and passwords.
+- [`docs/greynoise_check.md`](docs/greynoise_check.md): outside check of the top IPs with GreyNoise.
+- [`docs/final_report_draft.md`](docs/final_report_draft.md): draft of the final report.

@@ -14,10 +14,12 @@ What it does:
   4. compares categories with the K-Means clusters (purity, Adjusted Rand Index on session and family level)
 
 Usage:
-    python scripts/ml_profiles.py
+    python scripts/ml_profiles.py                              # Sprint 3 sample in scripts-out/ml/
+    python scripts/ml_profiles.py --dir scripts-out/ml_full    # all command sessions (Sprint 5)
 
-Output: scripts-out/ml/profile_report.md
+Output: profile_report.md and profile_overview.png in the same folder as the input files
 """
+import argparse
 import sys
 from collections import Counter
 from pathlib import Path
@@ -121,7 +123,7 @@ def short(text, n=100):
     return text if len(text) <= n else text[:n] + "..."
 
 
-def plot_overview(df, names):
+def plot_overview(df, names, out_dir=ML_DIR):
     """One dot per behavior family on two readable axes (commands, pace); colour = category, size = sessions."""
     try:
         import matplotlib
@@ -151,13 +153,16 @@ def plot_overview(df, names):
            title="Cowrie behavior families by category (dot size = sessions)")
     ax.legend(fontsize=8, loc="center left", bbox_to_anchor=(1.01, 0.5), markerscale=0.6)
     fig.tight_layout()
-    fig.savefig(ML_DIR / "profile_overview.png", dpi=150)
+    fig.savefig(out_dir / "profile_overview.png", dpi=150)
     plt.close(fig)
 
 
 def main():
-    feats = ML_DIR / "session_features.csv"
-    clus = ML_DIR / "session_clusters.csv"
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dir", default=str(ML_DIR), help="folder with session_features.csv and session_clusters.csv")
+    data_dir = Path(ap.parse_args().dir)
+    feats = data_dir / "session_features.csv"
+    clus = data_dir / "session_clusters.csv"
     if not feats.exists() or not clus.exists():
         sys.exit("Run ml_features.py and ml_cluster.py first (missing CSV files in scripts-out/ml/).")
     key = ["session_id", "src_ip"]
@@ -174,7 +179,7 @@ def main():
     n = len(df)
     names = [c for c, _ in CATEGORIES]
 
-    L = ["# Behavior Profiles - Check Against the Session Sample", "",
+    L = ["# Behavior Profiles - Check Against the Command Sessions", "",
          f"- Input: {n:,} Cowrie command sessions ({df.start.min()[:10]} to {df.start.max()[:10]}), "
          f"{df.src_ip.nunique():,} source IPs, {df.behavior.nunique():,} behavior families",
          "- Rules: `category()` in scripts/ml_profiles.py, definitions in docs/attacker_profiles.md",
@@ -243,9 +248,21 @@ def main():
                                      "High-volume automation"]).dropna().iterrows()]
     L += md_table(["Activity type", "IPs", "Share of IPs", "Sessions", "Share of sessions", "Median active days",
                    "Median sessions per active day"], rows, [":---"] + ["---:"] * 6)
+    # Threshold check (Sprint 5): how many IPs and sessions move if a threshold changes?
+    L += ["", "Threshold check: IPs and sessions in the class for other threshold values "
+          "(each line changes one threshold, the others stay as above):", ""]
+    rows = []
+    for t in (50, 100, 200, 500):
+        s = per_ip[per_ip.sessions >= t]
+        rows.append([f"High-volume: >= {t} sessions", f"{len(s):,}", f"{s.sessions.sum() / n:.2%}"])
+    rest = per_ip[per_ip.sessions < HIGH_VOLUME_SESSIONS]
+    for d in (5, 8, 15, 30):
+        s = rest[(rest.days >= d) & (rest.per_day <= LOW_SLOW_PER_DAY)]
+        rows.append([f"Low-and-slow: >= {d} active days", f"{len(s):,}", f"{s.sessions.sum() / n:.2%}"])
+    L += md_table(["Variant", "IPs", "Share of sessions"], rows, [":---", "---:", "---:"])
     one_session = int((per_ip.sessions == 1).sum())
     L += ["", f"- {one_session:,} of {total_ips:,} IPs ({one_session / total_ips:.1%}) appear with exactly one command session.",
-          f"- {int((per_ip.days >= 8).sum()):,} IPs are active on 8 or more days of the {df.day.nunique()} days in the sample."]
+          f"- {int((per_ip.days >= 8).sum()):,} IPs are active on 8 or more days of the {df.day.nunique()} days with command sessions."]
 
     # ---------- 4. categories vs. K-Means ----------
     L += ["", "## 4. Categories vs. K-Means clusters (all sessions, train and test)", ""]
@@ -281,8 +298,8 @@ def main():
           "Session-level agreement is therefore decided by three bot scripts.",
           "", "*Categories are transparent rules, not ground truth. Similar behavior does not prove the same actor.*"]
 
-    plot_overview(df, names)
-    out = ML_DIR / "profile_report.md"
+    plot_overview(df, names, data_dir)
+    out = data_dir / "profile_report.md"
     out.write_text("\n".join(L) + "\n", encoding="utf-8")
     print("\n".join(L))
     print(f"\nWritten: {out}")

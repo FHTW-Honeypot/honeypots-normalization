@@ -17,3 +17,7 @@ blob/nginx/*
 # Python cache
 __pycache__/
 *.pyc
+
+# Large ML exports (re-create with the scripts, see README section 6)
+scripts-out/ml_full/session_features.csv
+scripts-out/ml_full/session_clusters.csv

@@ -14,6 +14,7 @@ Requires: pip install pandas scikit-learn matplotlib
 Usage:
     python scripts/ml_cluster.py          # chooses k by silhouette score
     python scripts/ml_cluster.py --k 6    # fixed number of clusters
+    python scripts/ml_cluster.py --features scripts-out/ml_full/session_features.csv --out-dir scripts-out/ml_full
 
 Outputs in scripts-out/ml/:
     cluster_report.md       readable summary (paste into the report / project diary)
@@ -107,10 +108,12 @@ def short(text, n=110):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--features", default=str(ML_DIR / "session_features.csv"))
+    ap.add_argument("--out-dir", default=str(ML_DIR), help="folder for all outputs (default: %(default)s)")
     ap.add_argument("--k", type=int, default=0, help="number of K-Means clusters (default: best silhouette)")
     ap.add_argument("--eps", type=float, default=0, help="DBSCAN eps (default: median 5-NN distance)")
     ap.add_argument("--min-samples", type=int, default=10, help="DBSCAN: sessions needed for a dense region")
     args = ap.parse_args()
+    out_dir = Path(args.out_dir)
 
     df = pd.read_csv(args.features, keep_default_na=False, dtype={"session_id": str, "src_ip": str})
     df = df.sort_values("start").reset_index(drop=True)
@@ -166,13 +169,13 @@ def main():
     ari = adjusted_rand_score(train["intent_profile"], train["kmeans"])
 
     # ---------- outputs ----------
-    ML_DIR.mkdir(parents=True, exist_ok=True)
-    ks.to_csv(ML_DIR / "k_selection.csv", index=False)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ks.to_csv(out_dir / "k_selection.csv", index=False)
     fam_out = pd.concat([fam.assign(split="train"), tfam[~tfam.seen_in_train].assign(split="test_only")])
-    fam_out.to_csv(ML_DIR / "family_clusters.csv", index_label="behavior")
+    fam_out.to_csv(out_dir / "family_clusters.csv", index_label="behavior")
     cols = ["session_id", "src_ip", "src_country", "start", "split", "kmeans", "dbscan", "dist",
             "seen_in_train", "novel", "intent_profile", "client", "behavior"]
-    pd.concat([train, test])[cols].to_csv(ML_DIR / "session_clusters.csv", index=False)
+    pd.concat([train, test])[cols].to_csv(out_dir / "session_clusters.csv", index=False)
 
     fig, ax = plt.subplots(1, 2, figsize=(10, 4))
     ax[0].plot(ks.k, ks.inertia, "o-")
@@ -181,7 +184,7 @@ def main():
     ax[1].axvline(k, ls="--", c="grey")
     ax[1].set(title="Silhouette score", xlabel="k")
     fig.tight_layout()
-    fig.savefig(ML_DIR / "k_selection.png", dpi=150)
+    fig.savefig(out_dir / "k_selection.png", dpi=150)
     plt.close(fig)
 
     sizes = 15 + 25 * np.log1p(fam["sessions"])
@@ -200,7 +203,7 @@ def main():
             axis.legend(loc="lower left")
         axis.set_title(f"Cowrie behavior families - K-Means k={k} ({name.upper()}), size = sessions")
         fig.tight_layout()
-        fig.savefig(ML_DIR / f"clusters_{name}.png", dpi=150)
+        fig.savefig(out_dir / f"clusters_{name}.png", dpi=150)
         plt.close(fig)
 
     # ---------- readable report ----------
@@ -238,8 +241,8 @@ def main():
         L.append(f"- {int(r.sessions)} sessions -> cluster {int(r.kmeans)}{flag}: `{short(b)}`")
     L += ["", "*Clusters are groups of similar behavior, not proof that the same actor is behind them. "
           "Intent profiles are heuristics from db_analyzer.py, not ground truth.*"]
-    (ML_DIR / "cluster_report.md").write_text("\n".join(L), encoding="utf-8")
-    print(f"Done. Results in {ML_DIR}")
+    (out_dir / "cluster_report.md").write_text("\n".join(L), encoding="utf-8")
+    print(f"Done. Results in {out_dir}")
 
 
 def _has_tabulate():

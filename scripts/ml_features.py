@@ -15,11 +15,20 @@ New on top of db_analyzer.py:
     (taken from raw_data, because cowrie.session.file_download is not a payload_delivery event)
   - time-based sample: the LAST share (default 30 %) of command sessions, not random rows
 
+New in Sprint 5 (for text-only clustering, payload and credential tables):
+  - sensor: the honeypot VM (sensor_instance) of the session
+  - cmd_words: bag of words of the masked commands (unique words, sorted, no order), from the FULL commands
+  - first_cmd: first word of the first command
+  - cmd_urls: download URLs typed in the commands (unmasked)
+  - login_cred: the username:password that opened the session
+  - download_urls / download_sha: files Cowrie really fetched (cowrie.session.file_download with a URL)
+
 Usage:
     python scripts/ml_features.py              # last 30 % of command sessions
     python scripts/ml_features.py --share 0.1  # smaller test run
+    python scripts/ml_features.py --share 1.0 --out scripts-out/ml_full/session_features.csv   # all sessions
 
-Output: scripts-out/ml/session_features.csv
+Output: scripts-out/ml/session_features.csv (or --out)
 """
 import argparse
 import csv
@@ -74,22 +83,34 @@ def client_family(raw):
     return "other"
 
 
+TOKEN_RE = re.compile(r"<\w+>|[A-Za-z_./-][\w./-]*")
+_URL_RAW_RE = re.compile(r"(?:https?|ftp|tftp)://[^\s\"'`|;&)<>]+", re.I)
+
+
+def bag_of_words(behavior_text, limit=1500):
+    """Unique words of the masked commands, sorted, so that the order of the commands does not matter."""
+    return " ".join(sorted(set(TOKEN_RE.findall(behavior_text))))[:limit]
+
+
 def ts_str(dt):
     return dt.strftime("%Y-%m-%dT%H:%M:%S")
 
 
 def build_sessions(conn):
-    """One pass over Cowrie command events, same query as db_analyzer (q13)."""
+    """One pass over Cowrie command events, same query as db_analyzer (q13).
+
+    NOT INDEXED: without it SQLite walks idx_session_id and reads all 44 million rows in random
+    order, which takes hours on the 46 GB file. One sequential scan takes minutes."""
     print("[1/3] Grouping Cowrie commands per session (same unit as db_analyzer q13)...")
     cur = conn.execute("""
-        SELECT session_id, src_ip, MAX(src_country) AS src_country,
+        SELECT session_id, src_ip, MAX(src_country) AS src_country, MAX(sensor_instance) AS sensor,
                GROUP_CONCAT(timestamp || char(31) || payload, char(30)) AS timed
-        FROM events
+        FROM events NOT INDEXED
         WHERE sensor_type = 'cowrie' AND event_category = 'command_execution' AND payload != ''
         GROUP BY session_id, src_ip
     """)
     sessions = []
-    for sid, ip, country, timed in cur:
+    for sid, ip, country, sensor, timed in cur:
         events = []
         for item in (timed or "").split("\x1e"):
             ts, sep, payload = item.partition("\x1f")
@@ -104,9 +125,11 @@ def build_sessions(conn):
         duration = max(0.0, (t2 - t1).total_seconds()) if (t1 and t2) else 0.0
         n, uniq = len(cmds), len(set(cmds))
         template = " ; ".join(command_template(c) for c in cmds)
+        behavior = behavior_template(template)
+        urls = sorted({u.rstrip(".,") for c in cmds for u in _URL_RAW_RE.findall(c)})
         tags = frozenset().union(*(command_intents(c) for c in set(cmds)))
         row = {
-            "session_id": sid or "", "src_ip": ip, "src_country": country or "",
+            "session_id": sid or "", "src_ip": ip, "src_country": country or "", "sensor": sensor or "",
             "start": start, "end": end,
             "n_commands": n, "n_unique_commands": uniq,
             "duration_s": round(duration, 3),
@@ -115,7 +138,10 @@ def build_sessions(conn):
             "max_cmd_len": max(len(c) for c in cmds),
             "intent_profile": "+".join(t for t in INTENT_ORDER if t in tags) or "unclassified",
             "family": template[:400],
-            "behavior": behavior_template(template)[:400],
+            "behavior": behavior[:400],
+            "cmd_words": bag_of_words(behavior),
+            "first_cmd": (behavior.split(" ", 1)[0].rsplit("/", 1)[-1])[:40],
+            "cmd_urls": "|".join(urls[:10]),
             "exact_seq": hashlib.blake2b("\n".join(cmds).encode("utf-8", "ignore"), digest_size=8).hexdigest(),
         }
         for t in INTENT_ORDER:
@@ -133,30 +159,40 @@ def add_context(conn, sample):
     print(f"[2/3] Adding logins, downloads and SSH client for {lo} .. {hi}...")
     by_key = {(r["session_id"], r["src_ip"]): r for r in sample}
     for r in sample:
-        r.update(n_auth=0, n_auth_success=0, n_file_downloads=0, client="unknown")
+        r.update(n_auth=0, n_auth_success=0, n_file_downloads=0, client="unknown",
+                 login_cred="", download_urls="", download_sha="")
     cur = conn.execute("""
         SELECT session_id, src_ip,
                SUM(CASE WHEN event_category = 'authentication_attempt' THEN 1 ELSE 0 END) AS n_auth,
                SUM(CASE WHEN event_category = 'authentication_attempt'
                          AND instr(raw_data, 'cowrie.login.success') > 0 THEN 1 ELSE 0 END) AS n_auth_success,
                SUM(CASE WHEN instr(raw_data, 'cowrie.session.file_download') > 0 THEN 1 ELSE 0 END) AS n_downloads,
-               MAX(CASE WHEN instr(raw_data, 'cowrie.client.version') > 0 THEN raw_data END) AS client_raw
-        FROM events
+               MAX(CASE WHEN instr(raw_data, 'cowrie.client.version') > 0 THEN raw_data END) AS client_raw,
+               MAX(CASE WHEN instr(raw_data, 'cowrie.login.success') > 0 THEN payload END) AS login_cred,
+               GROUP_CONCAT(DISTINCT CASE WHEN instr(raw_data, 'cowrie.session.file_download') > 0
+                                     THEN json_extract(raw_data, '$.url') END) AS dl_urls,
+               GROUP_CONCAT(DISTINCT CASE WHEN instr(raw_data, 'cowrie.session.file_download') > 0
+                                           AND instr(raw_data, '"url"') > 0
+                                     THEN json_extract(raw_data, '$.shasum') END) AS dl_sha
+        FROM events NOT INDEXED
         WHERE sensor_type = 'cowrie' AND timestamp >= ? AND timestamp <= ?
           AND session_id IS NOT NULL AND session_id != ''
         GROUP BY session_id, src_ip
     """, (lo, hi))
-    for sid, ip, n_auth, n_ok, n_dl, client_raw in cur:
+    for sid, ip, n_auth, n_ok, n_dl, client_raw, cred, dl_urls, dl_sha in cur:
         r = by_key.get((sid, ip))
         if r:
             r.update(n_auth=n_auth or 0, n_auth_success=n_ok or 0,
-                     n_file_downloads=n_dl or 0, client=client_family(client_raw))
+                     n_file_downloads=n_dl or 0, client=client_family(client_raw),
+                     login_cred=(cred or "")[:120], download_urls=(dl_urls or "").replace(",", "|")[:1000],
+                     download_sha=(dl_sha or "").replace(",", "|")[:700])
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--db", default=DB_PATH, help=f"SQLite database (default: {DB_PATH})")
     ap.add_argument("--share", type=float, default=0.3, help="last share of command sessions to export (default 0.3)")
+    ap.add_argument("--out", default=str(ML_DIR / "session_features.csv"), help="output CSV file")
     args = ap.parse_args()
 
     conn = sqlite3.connect(args.db)
@@ -171,8 +207,8 @@ def main():
     add_context(conn, sample)
     conn.close()
 
-    ML_DIR.mkdir(parents=True, exist_ok=True)
-    out = ML_DIR / "session_features.csv"
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
     print(f"[3/3] Writing {out} ...")
     with open(out, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(sample[0].keys()))
