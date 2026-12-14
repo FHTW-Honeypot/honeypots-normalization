@@ -140,7 +140,7 @@ python scripts/ml_profiles.py     # a few seconds, reads CSV files only
 - `scripts/ml_payloads.py`: download servers, loader files and credentials from the export.
 - `scripts/test_rules.py`: 10 checks for the three rule fixes.
 - `scripts/ml_cluster.py --out-dir` and `scripts/ml_profiles.py --dir`, so the Sprint 3 scripts also run on the full data. `ml_profiles.py` adds a threshold check for the activity types.
-- Docs: `docs/methods.md`, `docs/greynoise_check.md`, `docs/payloads_and_credentials.md`, `docs/final_report_draft.md` (chapters 1 to 4). `docs/attacker_profiles.md` now uses the full data set. `docs/clustering_evaluation.md` has new sections 8 (text-only clustering) and 9 (new behavior over time).
+- Docs: `docs/methods.md`, `docs/greynoise_check.md`, `docs/payloads_and_credentials.md`. The final report draft (chapters 1 to 4) is kept in the team's private documentation repository. `docs/attacker_profiles.md` now uses the full data set. `docs/clustering_evaluation.md` has new sections 8 (text-only clustering) and 9 (new behavior over time).
 - Outputs: `scripts-out/ml_text/` (text-only run on the sample) and `scripts-out/ml_full/` (all runs on the full data). The two large CSV files in `ml_full` are not committed (see `.gitignore`), re-create them with the commands below.
 
 ### 3. Findings

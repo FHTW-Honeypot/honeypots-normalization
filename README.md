@@ -56,8 +56,7 @@ honeypots-normalization/
 │   ├── clustering_evaluation.md   # What the clusters mean and how good they are
 │   ├── methods.md                 # The ML methods and metrics, each with a source
 │   ├── payloads_and_credentials.md# Loaders, download servers and passwords
-│   ├── greynoise_check.md         # Outside check of top IPs with GreyNoise
-│   └── final_report_draft.md      # Draft of the InnoLab 3 final report
+│   └── greynoise_check.md         # Outside check of top IPs with GreyNoise
 │
 └── honeypot_normalized.db         # Unified SQLite database (about 47 GB, NOT in repo)
 ```
@@ -157,4 +156,3 @@ python scripts/test_rules.py      # checks the rule fixes in db_analyzer.py
 - [`docs/methods.md`](docs/methods.md): the ML methods and metrics, each with a source.
 - [`docs/payloads_and_credentials.md`](docs/payloads_and_credentials.md): loaders, download servers and passwords.
 - [`docs/greynoise_check.md`](docs/greynoise_check.md): outside check of the top IPs with GreyNoise.
-- [`docs/final_report_draft.md`](docs/final_report_draft.md): draft of the final report.
