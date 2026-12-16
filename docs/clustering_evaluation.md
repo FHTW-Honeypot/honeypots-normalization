@@ -200,3 +200,27 @@ New word families per week:
 - After mid-March almost nothing new appears, but the number of command sessions also falls to a few hundred per week. The end of the command data is explained in [attacker_profiles.md](attacker_profiles.md), section 6.
 
 Answer to the Sprint 5 question: **the attack behavior on our honeypots is very stable.** 99.3% of the test sessions repeat known behavior. Really new behavior is rare (161 sessions, 10 IPs), and the clearest example is a bot that checks whether it is inside a virtual machine.
+
+## 10. Sprint 6: Sensitivity analysis of novelty detection
+
+The similarity threshold of 0.5 was chosen manually in Sprint 5. To evaluate its influence on novelty detection, we tested seven thresholds between 0.2 and 0.8 using the existing similarity scores of the 77,984 test sessions.
+
+| Threshold | Really new families | Really new sessions | Share of test sessions |
+|---:|---:|---:|---:|
+| 0.2 | 0 | 0 | 0.000% |
+| 0.3 | 0 | 0 | 0.000% |
+| 0.4 | 1 | 4 | 0.005% |
+| 0.5 | 48 | 161 | 0.206% |
+| 0.6 | 179 | 294 | 0.377% |
+| 0.7 | 198 | 326 | 0.418% |
+| 0.8 | 202 | 355 | 0.455% |
+
+![Sensitivity of novelty detection](../scripts-out/ml_full/sensitivity_plot.png)
+
+The number of sessions classified as really new increases with the threshold. However, the share remains below 0.5% for all tested thresholds. This supports our previous conclusion that new behavior is rare in the analyzed dataset.
+
+The analysis does not prove that 0.5 is the optimal threshold, but shows that the main conclusion remains stable across the tested range.
+
+Reproduce the results:
+
+`python scripts/ml_sensitivity_analysis.py`
